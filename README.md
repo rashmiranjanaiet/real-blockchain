@@ -7,6 +7,7 @@ Full-stack implementation of a one-time file sharing platform:
 - JWT authentication
 - Multer-based local file uploads
 - 16-digit access codes that expire after the first successful access
+- Optional EVM smart-contract anchoring for upload, claim, and delete events
 
 ## Project Structure
 
@@ -46,6 +47,7 @@ Backend runs on `http://localhost:4000`.
 - Show file status as `unused`, `used`, or `expired`
 - Delete uploaded files from the dashboard
 - Optional time-based expiry using `CODE_EXPIRY_HOURS`
+- Optional on-chain event anchoring using `contracts/OneTimeShareLedger.sol`
 
 ## Environment Variables
 
@@ -58,10 +60,41 @@ Server variables:
 - `MAX_FILE_SIZE_MB`
 - `CODE_EXPIRY_HOURS`
 - `UPLOAD_DIR`
+- `BLOCKCHAIN_RPC_URL`
+- `BLOCKCHAIN_PRIVATE_KEY`
+- `BLOCKCHAIN_CONTRACT_ADDRESS`
+- `BLOCKCHAIN_CHAIN_ID`
+- `BLOCKCHAIN_NETWORK_NAME`
+- `BLOCKCHAIN_EXPLORER_BASE_URL`
 
 Client variables:
 
 - `VITE_API_URL`
+
+## Real Blockchain Setup
+
+The app can run in two modes:
+
+- `Simulated`: no blockchain env vars configured
+- `On-chain`: upload, claim, and delete events are written to an EVM contract
+
+### Deploy the contract
+
+1. Add `BLOCKCHAIN_RPC_URL` and `BLOCKCHAIN_PRIVATE_KEY` to `server/.env`.
+2. Deploy the ledger contract:
+
+```bash
+npm run deploy:contract --workspace server
+```
+
+3. Copy the deployed `contractAddress` into `BLOCKCHAIN_CONTRACT_ADDRESS`.
+4. Restart the server.
+
+### Recommended free-chain setup
+
+- Network: Base Sepolia or another free EVM testnet
+- RPC URL: a public or free provider endpoint
+- Explorer: set `BLOCKCHAIN_EXPLORER_BASE_URL` so transaction links appear in the blockchain dashboard
 
 ## Build Validation
 

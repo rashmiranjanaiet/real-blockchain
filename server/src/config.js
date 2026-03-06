@@ -50,6 +50,20 @@ export const config = {
   ),
   maxFileSizeMb: asNumber(process.env.MAX_FILE_SIZE_MB, 50),
   codeExpiryHours: asNumber(process.env.CODE_EXPIRY_HOURS, 168),
+  blockchainRpcUrl: process.env.BLOCKCHAIN_RPC_URL ?? "",
+  blockchainPrivateKey: process.env.BLOCKCHAIN_PRIVATE_KEY ?? "",
+  blockchainContractAddress: process.env.BLOCKCHAIN_CONTRACT_ADDRESS ?? "",
+  blockchainChainId: asNumber(process.env.BLOCKCHAIN_CHAIN_ID, 0),
+  blockchainNetworkName:
+    process.env.BLOCKCHAIN_NETWORK_NAME ?? "Configured EVM network",
+  blockchainExplorerBaseUrl: (
+    process.env.BLOCKCHAIN_EXPLORER_BASE_URL ?? ""
+  ).replace(/\/$/, ""),
+  blockchainEnabled: Boolean(
+    process.env.BLOCKCHAIN_RPC_URL &&
+      process.env.BLOCKCHAIN_PRIVATE_KEY &&
+      process.env.BLOCKCHAIN_CONTRACT_ADDRESS
+  ),
   uploadDir: path.resolve(
     __dirname,
     process.env.UPLOAD_DIR ?? "../uploads"

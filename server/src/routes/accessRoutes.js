@@ -49,6 +49,15 @@ router.post(
 
     const fileBuffer = await fs.readFile(getStoredFilePath(currentFile));
 
+    await recordLedgerEvent({
+      userId: currentFile.user,
+      file: currentFile,
+      eventType: "claimed",
+      details: {
+        accessedAt: now.toISOString()
+      }
+    });
+
     const claimedFile = await SharedFile.findOneAndDelete(
       {
         _id: currentFile._id,
@@ -65,19 +74,6 @@ router.post(
         message: "This file has already been accessed. Code expired."
       });
       return;
-    }
-
-    try {
-      await recordLedgerEvent({
-        userId: claimedFile.user,
-        file: claimedFile,
-        eventType: "claimed",
-        details: {
-          accessedAt: now.toISOString()
-        }
-      });
-    } catch (error) {
-      console.error("Failed to record claim ledger event.", error);
     }
 
     setStoredFileHeaders(response, claimedFile);

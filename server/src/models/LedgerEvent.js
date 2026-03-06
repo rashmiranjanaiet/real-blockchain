@@ -31,11 +31,20 @@ const ledgerEventSchema = new mongoose.Schema(
       minlength: 16,
       maxlength: 16
     },
+    accessCodeHash: {
+      type: String,
+      required: true
+    },
     integrityHash: {
       type: String,
       required: true,
       minlength: 64,
       maxlength: 64
+    },
+    shareId: {
+      type: String,
+      required: true,
+      index: true
     },
     eventType: {
       type: String,
@@ -52,13 +61,37 @@ const ledgerEventSchema = new mongoose.Schema(
     },
     blockHash: {
       type: String,
-      required: true,
-      unique: true
+      required: true
     },
     transactionHash: {
       type: String,
       required: true,
       unique: true
+    },
+    chainMode: {
+      type: String,
+      enum: ["simulated", "onchain"],
+      default: "simulated"
+    },
+    networkName: {
+      type: String,
+      default: null
+    },
+    contractAddress: {
+      type: String,
+      default: null
+    },
+    relayerAddress: {
+      type: String,
+      default: null
+    },
+    explorerTransactionUrl: {
+      type: String,
+      default: null
+    },
+    explorerBlockUrl: {
+      type: String,
+      default: null
     },
     details: {
       type: mongoose.Schema.Types.Mixed,

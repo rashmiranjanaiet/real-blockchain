@@ -7,6 +7,7 @@ import SharedFile from "../models/SharedFile.js";
 import { generateAccessCode } from "../utils/accessCode.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { config } from "../config.js";
+import { getBlockchainMeta } from "../utils/blockchain.js";
 import { hashStoredFile } from "../utils/hashStoredFile.js";
 import { recordLedgerEvent } from "../utils/ledger.js";
 import { removeStoredFile } from "../utils/removeStoredFile.js";
@@ -62,11 +63,13 @@ router.get(
   "/ledger",
   requireAuth,
   asyncHandler(async (request, response) => {
+    const meta = await getBlockchainMeta();
     const events = await LedgerEvent.find({ user: request.user._id })
       .sort({ blockHeight: -1 })
       .limit(24);
 
     response.json({
+      meta,
       events: events.map((event) => serializeLedgerEvent(event))
     });
   })
@@ -102,8 +105,10 @@ router.post(
       expiresAt
     });
 
+    let event;
+
     try {
-      const event = await recordLedgerEvent({
+      event = await recordLedgerEvent({
         userId: request.user._id,
         file,
         eventType: "minted",
@@ -111,14 +116,23 @@ router.post(
           expiresAt: expiresAt ? expiresAt.toISOString() : null
         }
       });
-
-      file.chainBlockHeight = event.blockHeight;
-      file.chainBlockHash = event.blockHash;
-      file.chainTransactionHash = event.transactionHash;
-      await file.save();
     } catch (error) {
-      console.error("Failed to record minted ledger event.", error);
+      await SharedFile.deleteOne({ _id: file._id }).catch(() => {});
+      await removeStoredFile(file).catch(() => {});
+      throw error;
     }
+
+    file.chainMode = event.chainMode;
+    file.chainShareId = event.shareId;
+    file.chainAccessCodeHash = event.accessCodeHash;
+    file.chainBlockHeight = event.blockHeight;
+    file.chainBlockHash = event.blockHash;
+    file.chainTransactionHash = event.transactionHash;
+    file.chainNetworkName = event.networkName;
+    file.chainContractAddress = event.contractAddress;
+    file.chainRelayerAddress = event.relayerAddress;
+    file.chainExplorerTransactionUrl = event.explorerTransactionUrl;
+    await file.save();
 
     response.status(201).json({
       file: serializeFile(file)
@@ -159,19 +173,15 @@ router.delete(
       return;
     }
 
+    await recordLedgerEvent({
+      userId: request.user._id,
+      file,
+      eventType: "deleted",
+      details: {
+        removedBy: "owner"
+      }
+    });
     await SharedFile.deleteOne({ _id: file._id });
-    try {
-      await recordLedgerEvent({
-        userId: request.user._id,
-        file,
-        eventType: "deleted",
-        details: {
-          removedBy: "owner"
-        }
-      });
-    } catch (error) {
-      console.error("Failed to record delete ledger event.", error);
-    }
     await removeStoredFile(file);
 
     response.json({ message: "File deleted successfully." });

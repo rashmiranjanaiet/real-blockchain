@@ -39,13 +39,23 @@ function BlockchainDashboardPage() {
   const fileInputRef = useRef(null);
   const [files, setFiles] = useState([]);
   const [ledger, setLedger] = useState([]);
+  const [meta, setMeta] = useState({
+    enabled: false,
+    mode: "simulated",
+    networkName: "Local simulated ledger",
+    chainId: null,
+    contractAddress: null,
+    relayerAddress: null,
+    explorerBaseUrl: null
+  });
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [busyFileId, setBusyFileId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const walletAddress = buildWalletAddress(user);
+  const walletAddress = meta.relayerAddress || buildWalletAddress(user);
+  const modeLabel = meta.mode === "onchain" ? "On-chain" : "Simulated";
   const mintedCount = ledger.filter((event) => event.eventType === "minted").length;
   const claimedCount = ledger.filter((event) => event.eventType === "claimed").length;
   const latestBlockHeight = ledger[0]?.blockHeight ?? 0;
@@ -63,6 +73,17 @@ function BlockchainDashboardPage() {
 
       setFiles(filesData.files);
       setLedger(ledgerData.events);
+      setMeta(
+        ledgerData.meta ?? {
+          enabled: false,
+          mode: "simulated",
+          networkName: "Local simulated ledger",
+          chainId: null,
+          contractAddress: null,
+          relayerAddress: null,
+          explorerBaseUrl: null
+        }
+      );
       setError("");
     } catch (requestError) {
       if (!silent) {
@@ -201,23 +222,32 @@ function BlockchainDashboardPage() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="mono text-xs uppercase tracking-[0.32em] text-emerald-200">
-                Node identity
+                Chain runtime
               </p>
               <h2 className="mt-3 text-2xl font-semibold text-white">{user?.name}</h2>
             </div>
             <span className="rounded-full border border-emerald-300/25 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-100">
-              Synced
+              {modeLabel}
             </span>
           </div>
 
           <div className="mt-6 space-y-4">
             <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
               <p className="mono text-xs uppercase tracking-[0.24em] text-slate-400">
-                Wallet reference
+                Network
+              </p>
+              <p className="mt-2 text-sm font-medium text-cyan-100">
+                {meta.networkName}
+                {meta.chainId ? ` (${meta.chainId})` : ""}
+              </p>
+            </div>
+            <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
+              <p className="mono text-xs uppercase tracking-[0.24em] text-slate-400">
+                Relayer wallet
               </p>
               <button
                 type="button"
-                onClick={() => handleCopy(walletAddress, "Wallet reference")}
+                onClick={() => handleCopy(walletAddress, "Relayer wallet")}
                 className="mt-2 text-left text-sm font-medium text-cyan-100 transition hover:text-cyan-50"
               >
                 {shortenHash(walletAddress, 16, 10)}
@@ -234,12 +264,15 @@ function BlockchainDashboardPage() {
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
               <p className="mono text-xs uppercase tracking-[0.24em] text-slate-400">
-                Network rule
+                Contract
               </p>
-              <p className="mt-2 text-sm leading-6 text-slate-300">
-                First successful receiver claim consumes the asset, removes the file,
-                and appends a final ledger event.
-              </p>
+              <button
+                type="button"
+                onClick={() => handleCopy(meta.contractAddress, "Contract address")}
+                className="mt-2 text-left text-sm font-medium text-cyan-100 transition hover:text-cyan-50"
+              >
+                {shortenHash(meta.contractAddress, 14, 10)}
+              </button>
             </div>
           </div>
         </div>
@@ -368,6 +401,22 @@ function BlockchainDashboardPage() {
                     </div>
                   </div>
 
+                  <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                    <span className="rounded-full border border-white/10 px-3 py-1">
+                      {event.chainMode === "onchain" ? event.networkName : "Local simulation"}
+                    </span>
+                    {event.explorerTransactionUrl ? (
+                      <a
+                        href={event.explorerTransactionUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-cyan-200 transition hover:text-cyan-100"
+                      >
+                        View transaction
+                      </a>
+                    ) : null}
+                  </div>
+
                   <div className="mt-4 grid gap-3 xl:grid-cols-3">
                     <HashTile
                       label="Tx hash"
@@ -456,10 +505,12 @@ function BlockchainDashboardPage() {
                       </div>
                       <div>
                         <p className="mono text-xs uppercase tracking-[0.24em] text-slate-500">
-                          Block anchor
+                          Ledger mode
                         </p>
                         <p className="mt-1 text-sm text-slate-100">
-                          {file.chainBlockHeight ? `#${file.chainBlockHeight}` : "Pending"}
+                          {file.chainMode === "onchain"
+                            ? `On-chain #${file.chainBlockHeight ?? "pending"}`
+                            : "Simulated"}
                         </p>
                       </div>
                       <div>
@@ -478,6 +529,22 @@ function BlockchainDashboardPage() {
                           {formatDateTime(file.expiresAt)}
                         </p>
                       </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                      <span className="rounded-full border border-white/10 px-3 py-1">
+                        {file.chainNetworkName || meta.networkName}
+                      </span>
+                      {file.chainExplorerTransactionUrl ? (
+                        <a
+                          href={file.chainExplorerTransactionUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-cyan-200 transition hover:text-cyan-100"
+                        >
+                          View mint transaction
+                        </a>
+                      ) : null}
                     </div>
 
                     <div className="grid gap-3 xl:grid-cols-3">

@@ -27,6 +27,18 @@ const sharedFileSchema = new mongoose.Schema(
       type: String,
       default: null
     },
+    chainMode: {
+      type: String,
+      default: "simulated"
+    },
+    chainShareId: {
+      type: String,
+      default: null
+    },
+    chainAccessCodeHash: {
+      type: String,
+      default: null
+    },
     accessCode: {
       type: String,
       required: true,
@@ -43,6 +55,22 @@ const sharedFileSchema = new mongoose.Schema(
       default: null
     },
     chainTransactionHash: {
+      type: String,
+      default: null
+    },
+    chainNetworkName: {
+      type: String,
+      default: null
+    },
+    chainContractAddress: {
+      type: String,
+      default: null
+    },
+    chainRelayerAddress: {
+      type: String,
+      default: null
+    },
+    chainExplorerTransactionUrl: {
       type: String,
       default: null
     },
